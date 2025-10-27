@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: employee-management
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: employee-management
+  namespace: employee-management
+  labels:
+    app: employee-management
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: employee-management
+  template:
+    metadata:
+      labels:
+        app: employee-management
+    spec:
+      # Optional: uncomment and set this if your image is in a private registry
+      # imagePullSecrets:
+      #   - name: regcred
+      containers:
+        - name: employee-management
+          # Replace the image below with your registry (example: docker.io/<user>/employee-management:latest)
+          image: your-docker-username/employee-management:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: employee-management
+  namespace: employee-management
+spec:
+  type: LoadBalancer
+  selector:
+    app: employee-management
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
